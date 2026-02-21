@@ -1,0 +1,332 @@
+<html>
+  <meta charset="UTF-8" />
+  <meta content="width=device-width, initial-scale=1, user-scalable=1, minimum-scale=1, maximum-scale=5" name="viewport"/>
+  <meta content="IE=edge" http-equiv="X-UA-Compatible" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.0.19/dist/sweetalert2.all.min.js"></script>
+  <link href="https://hanyauntukmu.likeadream.repl.co/style.css" rel="stylesheet" type="text/css"/>
+  <script src="https://hanyauntukmu.likeadream.repl.co/script.js"></script>
+  <head>
+    <title>Hello :D</title>
+  </head>
+  <style>
+    body {
+      background-image: url(background.jpg);
+      background-repeat: no-repeat;
+      background-size: cover;
+      background-position-y: bottom;
+    }
+    body::before {
+      content: "" !important;
+      color: transparent !important;
+    }
+
+    /* ── Memory Game Overlay ── */
+    #memoryOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 10, 40, 0.92);
+      backdrop-filter: blur(6px);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      font-family: 'Quicksand', sans-serif;
+    }
+    #memoryOverlay.active { display: flex; }
+
+    #gameBox {
+      background: linear-gradient(145deg, #1e1050, #2d1a6e);
+      border: 2px solid rgba(160,120,255,0.35);
+      border-radius: 24px;
+      padding: 28px 32px 36px;
+      box-shadow: 0 0 60px rgba(120,80,255,0.4);
+      text-align: center;
+      max-width: 480px;
+      width: 92vw;
+    }
+
+    #gameTitle {
+      color: #fff;
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    #gameSubtitle {
+      color: #c4aaff;
+      font-size: 0.9rem;
+      margin-bottom: 22px;
+    }
+
+    #cardGrid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .card {
+      width: 100%;
+      aspect-ratio: 1;
+      cursor: pointer;
+      perspective: 600px;
+    }
+    .card-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.4s ease;
+      border-radius: 14px;
+    }
+    .card.flipped .card-inner,
+    .card.matched .card-inner {
+      transform: rotateY(180deg);
+    }
+    .card-front, .card-back {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+    }
+    .card-front {
+      background: linear-gradient(135deg, #4a2fa0, #6b3fc8);
+      border: 2px solid rgba(180,140,255,0.3);
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.3);
+    }
+    .card-front::after {
+      content: "🎮";
+      font-size: 1.4rem;
+      opacity: 0.5;
+    }
+    .card-back {
+      background: linear-gradient(135deg, #2d1a6e, #4a2fa0);
+      border: 2px solid rgba(200,160,255,0.5);
+      transform: rotateY(180deg);
+    }
+    .card.matched .card-back {
+      background: linear-gradient(135deg, #1a4a30, #2a7a4a);
+      border-color: rgba(100,220,150,0.6);
+      box-shadow: 0 0 14px rgba(80,200,120,0.4);
+    }
+    .card:hover:not(.matched) .card-inner {
+      filter: brightness(1.15);
+    }
+
+    #winMsg {
+      display: none;
+      margin-top: 18px;
+      color: #ffe066;
+      font-size: 1rem;
+      font-weight: 700;
+      animation: popIn 0.5s cubic-bezier(.36,1.6,.46,.97);
+    }
+    #continueBtn {
+      display: none;
+      margin-top: 14px;
+      background: linear-gradient(135deg, #a855f7, #7c3aed);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      padding: 10px 32px;
+      font-family: 'Quicksand', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(140,80,255,0.45);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    #continueBtn:hover { transform: scale(1.05); box-shadow: 0 6px 28px rgba(140,80,255,0.6); }
+
+    @keyframes popIn {
+      from { transform: scale(0.5); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+  </style>
+  <body>
+    <div id="bodyblur"></div>
+
+    <div id="Content">
+      <div class="image">
+        <img src="start.gif" width="130px" height="130px" />
+      </div>
+      <div>
+        <blockquote>
+          <p id="text"></p>
+          <p id="text2"></p>
+        </blockquote>
+      </div>
+    </div>
+
+    <!-- Memory Game Overlay -->
+    <div id="memoryOverlay">
+      <div id="gameBox">
+        <div id="gameTitle">A Little Game for You 🎮</div>
+        <div id="gameSubtitle">Coba Balik Kartu² yang Sama! 🤩</div>
+        <div id="cardGrid"></div>
+        <div id="winMsg">Yeay! Kamu berhasil! 🎉🥳</div>
+        <button id="continueBtn" onclick="closeGame()">Lanjut ➜</button>
+      </div>
+    </div>
+
+    <script type="text/javascript">
+      // ── Audio ──
+      function play() {
+        var audio = new Audio("bg.m4a");
+        audio.play();
+      }
+
+      // ── Swal mixins ──
+      const swals = Swal.mixin({ allowOutsideClick: false, cancelButtonColor: "#FF0040" });
+      const swalsy = Swal.mixin({ confirmButtonText: "Iya", allowOutsideClick: false });
+      const swalst = Swal.mixin({ allowOutsideClick: false, showConfirmButton: false, timer: 5000, timerProgressBar: true });
+
+      // ── Memory Game ──
+      const EMOJIS = ["🎁","🌸","🍓","⭐","🦋","🌈"];
+      let deck = [], flipped = [], matched = 0, lock = false;
+      let resolveGame;
+
+      function buildDeck() {
+        const pairs = [...EMOJIS, ...EMOJIS];
+        // Fisher-Yates shuffle
+        for (let i = pairs.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
+        }
+        return pairs;
+      }
+
+      function renderGrid() {
+        const grid = document.getElementById("cardGrid");
+        grid.innerHTML = "";
+        deck = buildDeck();
+        flipped = []; matched = 0;
+        document.getElementById("winMsg").style.display = "none";
+        document.getElementById("continueBtn").style.display = "none";
+
+        deck.forEach((emoji, i) => {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.dataset.emoji = emoji;
+          card.dataset.index = i;
+          card.innerHTML = `<div class="card-inner"><div class="card-front"></div><div class="card-back">${emoji}</div></div>`;
+          card.addEventListener("click", () => flipCard(card));
+          grid.appendChild(card);
+        });
+      }
+
+      function flipCard(card) {
+        if (lock || card.classList.contains("flipped") || card.classList.contains("matched")) return;
+        card.classList.add("flipped");
+        flipped.push(card);
+        if (flipped.length === 2) checkMatch();
+      }
+
+      function checkMatch() {
+        lock = true;
+        const [a, b] = flipped;
+        if (a.dataset.emoji === b.dataset.emoji) {
+          a.classList.add("matched"); b.classList.add("matched");
+          matched += 2;
+          flipped = []; lock = false;
+          if (matched === deck.length) onWin();
+        } else {
+          setTimeout(() => {
+            a.classList.remove("flipped"); b.classList.remove("flipped");
+            flipped = []; lock = false;
+          }, 900);
+        }
+      }
+
+      function onWin() {
+        document.getElementById("winMsg").style.display = "block";
+        document.getElementById("continueBtn").style.display = "inline-block";
+      }
+
+      function openGame() {
+        return new Promise(resolve => {
+          resolveGame = resolve;
+          renderGrid();
+          document.getElementById("memoryOverlay").classList.add("active");
+        });
+      }
+
+      function closeGame() {
+        document.getElementById("memoryOverlay").classList.remove("active");
+        resolveGame();
+      }
+
+      // ── Main flow ──
+      async function mulaitanya() {
+        var { isConfirmed: tanyawal } = await swals.fire({
+          title: `Hallo, You can click the button`,
+          imageUrl: "start2.gif",
+          imageWidth: 120,
+          imageHeight: 120,
+          confirmButtonText: "Okay",
+          allowOutsideClick: false,
+          showCancelButton: false,
+        });
+        if (tanyawal) {
+          play();
+          kuis();
+        }
+      }
+
+      async function kuis() {
+        await swalst.fire({
+          title: "Are u tired today? :(",
+          imageUrl: "peach-goma1.gif",
+          imageWidth: 120,
+          imageHeight: 120,
+        });
+        await swalst.fire({
+          title: "Its okay, congrats u can do it today. I have something for you, wanna try? :D",
+          imageUrl: "peach-goma2.gif",
+          imageWidth: 120,
+          imageHeight: 120,
+        });
+
+        // ── Memory game ──
+        await openGame();
+
+        await swalst.fire({
+          title: "Its, Done? Dont forget to drink ..",
+          imageUrl: "peach-goma3.gif",
+          imageWidth: 120,
+          imageHeight: 120,
+        });
+        await swalst.fire({
+          title: "Oh iya puasa😣",
+          imageUrl: "peach-goma3.1.gif",
+          imageWidth: 120,
+          imageHeight: 120,
+        });
+        await swalst.fire({
+          title: "Jangan lupa baca doa puasa nanti yaa",
+          imageUrl: "peach-goma4.gif",
+          imageWidth: 120,
+          imageHeight: 120,
+        });
+        await swalst.fire({
+          title: "Allahumma lakasumtu, I can't stop thinking about you, eeh ..",
+          imageUrl: "peach-goma4.1.gif",
+          imageWidth: 120,
+          imageHeight: 120,
+        });
+        text = "You always be my sweetheart ";
+        emotnama = "&#10084;";
+        text2 = "Take care of yourself... Don't be sad, we'll see you later :) ";
+        showDiv();
+      }
+
+      mulaitanya();
+    </script>
+  </body>
+</html>
